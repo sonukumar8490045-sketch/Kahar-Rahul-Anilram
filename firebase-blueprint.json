@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, wallet balance, welcome bonus claim state, and saved UPI/bank payout details.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Player linked mobile number."
+        },
+        "walletBalance": {
+          "type": "number",
+          "description": "Current INR arena wallet balance (initialized with ₹20 welcome bonus)."
+        },
+        "bonusClaimed": {
+          "type": "boolean",
+          "description": "Whether the first-time ₹20 welcome bonus has been credited."
+        },
+        "totalWins": {
+          "type": "integer",
+          "description": "Total winning game rounds."
+        },
+        "totalGamesPlayed": {
+          "type": "integer",
+          "description": "Total games played."
+        },
+        "totalShares": {
+          "type": "integer",
+          "description": "Total rewarded score shares."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Player referral and share code."
+        },
+        "savedUpiId": {
+          "type": "string",
+          "description": "Saved UPI ID for fast withdrawals."
+        },
+        "savedAccountHolder": {
+          "type": "string",
+          "description": "Saved bank account holder name."
+        },
+        "savedAccountNumber": {
+          "type": "string",
+          "description": "Saved bank account number."
+        },
+        "savedIfscCode": {
+          "type": "string",
+          "description": "Saved bank IFSC code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "walletBalance",
+        "bonusClaimed",
+        "totalWins",
+        "totalGamesPlayed",
+        "totalShares",
+        "referralCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger record for welcome bonus, deposits, withdrawals, game wins/stakes, and share rewards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["WELCOME_BONUS", "DEPOSIT", "WITHDRAWAL", "GAME_WIN", "GAME_STAKE", "SHARE_REWARD"],
+          "description": "Transaction category."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in INR."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable transaction title."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Details such as game name, UPI ID, or bank IFSC."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETED", "PENDING", "FAILED"],
+          "description": "Processing status."
+        },
+        "method": {
+          "type": "string",
+          "enum": ["BONUS", "UPI", "QR_UPI", "BANK_TRANSFER", "GAME_ARENA", "SOCIAL_SHARE"],
+          "description": "Payment or source channel."
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "UTR, UPI handle, or masked account reference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amount",
+        "title",
+        "status",
+        "method",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Recorded match outcome and score for Ludo, Rummy, Teen Patti, Fish Hunter, Slots, or Aviator.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "gameType": {
+          "type": "string",
+          "enum": ["LUDO", "RUMMY", "TEEN_PATTI", "FISH_HUNTER", "SLOTS", "AVIATOR"],
+          "description": "Arena game identifier."
+        },
+        "stakeAmount": {
+          "type": "number",
+          "description": "Wagered entry amount in INR."
+        },
+        "payoutAmount": {
+          "type": "number",
+          "description": "Won payout amount in INR."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Achieved score points."
+        },
+        "multiplier": {
+          "type": "number",
+          "description": "Multiplier achieved."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["WON", "LOST", "CASHED_OUT"],
+          "description": "Match result."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short match result summary."
+        },
+        "sharedRewarded": {
+          "type": "boolean",
+          "description": "Whether the ₹5 score-share bonus was claimed for this session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "gameType",
+        "stakeAmount",
+        "payoutAmount",
+        "score",
+        "multiplier",
+        "outcome",
+        "summary",
+        "sharedRewarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner-scoped player profile and wallet document."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/WalletTransaction"
+      },
+      "description": "Owner-scoped immutable wallet transaction history."
+    },
+    "/users/{userId}/gameSessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/GameSession"
+      },
+      "description": "Owner-scoped game match history and share-reward state."
+    }
+  }
+}

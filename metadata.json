@@ -1,0 +1,6 @@
+{
+  "name": "Khel Arena",
+  "description": "Multi-game arena featuring Ludo, Rummy, Teen Patti, Fish Hunter, Slots, and Aviator with live betting, ₹20 welcome bonus, score sharing rewards, UPI/QR deposit, bank/UPI withdrawal, and transaction history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

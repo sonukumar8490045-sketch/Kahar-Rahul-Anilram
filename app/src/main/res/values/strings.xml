@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Khel Arena</string>
+    <string name="welcome_bonus_title">₹20 Welcome Bonus Credited!</string>
+    <string name="welcome_bonus_subtitle">Play Ludo, Rummy, Teen Patti, Fish Hunter, Slots &amp; Aviator now.</string>
+    <string name="share_reward_banner">Share your score with friends and earn ₹5 bonus per game!</string>
+    <string name="demo_wallet_notice">Demo Wallet Mode: All ₹ credits, UPI/QR deposits, and bank/UPI withdrawals run in instant arcade preview mode.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="merchant_upi_id">khelarena@upi</string>
+    <string name="merchant_upi_name">Khel Arena Rewards</string>
+</resources>

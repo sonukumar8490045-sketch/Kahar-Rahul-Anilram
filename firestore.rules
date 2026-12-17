@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HARDENED GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 20)) &&
+             data.walletBalance is number && data.walletBalance >= 0 && data.walletBalance <= 10000000 &&
+             data.bonusClaimed is bool &&
+             data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 10000000 &&
+             data.totalGamesPlayed is int && data.totalGamesPlayed >= 0 && data.totalGamesPlayed <= 10000000 &&
+             data.totalShares is int && data.totalShares >= 0 && data.totalShares <= 10000000 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24 &&
+             (!('savedUpiId' in data) || (data.savedUpiId is string && data.savedUpiId.size() <= 80)) &&
+             (!('savedAccountHolder' in data) || (data.savedAccountHolder is string && data.savedAccountHolder.size() <= 80)) &&
+             (!('savedAccountNumber' in data) || (data.savedAccountNumber is string && data.savedAccountNumber.size() <= 30)) &&
+             (!('savedIfscCode' in data) || (data.savedIfscCode is string && data.savedIfscCode.size() <= 20)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in ['WELCOME_BONUS', 'DEPOSIT', 'WITHDRAWAL', 'GAME_WIN', 'GAME_STAKE', 'SHARE_REWARD'] &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+             data.status in ['COMPLETED', 'PENDING', 'FAILED'] &&
+             data.method in ['BONUS', 'UPI', 'QR_UPI', 'BANK_TRANSFER', 'GAME_ARENA', 'SOCIAL_SHARE'] &&
+             (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.gameType in ['LUDO', 'RUMMY', 'TEEN_PATTI', 'FISH_HUNTER', 'SLOTS', 'AVIATOR'] &&
+             data.stakeAmount is number && data.stakeAmount >= 0 && data.stakeAmount <= 100000 &&
+             data.payoutAmount is number && data.payoutAmount >= 0 && data.payoutAmount <= 1000000 &&
+             data.score is int && data.score >= 0 && data.score <= 100000000 &&
+             data.multiplier is number && data.multiplier >= 0 && data.multiplier <= 1000 &&
+             data.outcome in ['WON', 'LOST', 'CASHED_OUT'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 160 &&
+             data.sharedRewarded is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- USER PROFILE & WALLET ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().walletBalance == 20 &&
+                       incoming().bonusClaimed == true &&
+                       incoming().totalWins == 0 &&
+                       incoming().totalGamesPlayed == 0 &&
+                       incoming().totalShares == 0 &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'walletBalance', 'bonusClaimed',
+                         'totalWins', 'totalGamesPlayed', 'totalShares', 'referralCode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'phoneNumber',
+                         'walletBalance', 'bonusClaimed', 'totalWins', 'totalGamesPlayed',
+                         'totalShares', 'referralCode', 'savedUpiId', 'savedAccountHolder',
+                         'savedAccountNumber', 'savedIfscCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().bonusClaimed == existing().bonusClaimed &&
+                       incoming().referralCode == existing().referralCode &&
+                       (
+                         // Action 1: Update profile & saved payout methods
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'phoneNumber', 'savedUpiId',
+                           'savedAccountHolder', 'savedAccountNumber', 'savedIfscCode', 'updatedAt'
+                         ]) ||
+                         // Action 2: Wallet & game stats update
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'walletBalance', 'totalWins', 'totalGamesPlayed', 'totalShares', 'updatedAt'
+                           ]) &&
+                           incoming().totalWins >= existing().totalWins &&
+                           incoming().totalGamesPlayed >= existing().totalGamesPlayed &&
+                           incoming().totalShares >= existing().totalShares
+                         )
+                       );
+
+      allow delete: if false;
+
+      // --- WALLET TRANSACTIONS SUBCOLLECTION ---
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'amount', 'title', 'status', 'method',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'amount', 'title', 'subtitle',
+                           'status', 'method', 'referenceId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTransaction(incoming());
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- GAME SESSIONS SUBCOLLECTION ---
+      match /gameSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().sharedRewarded == false &&
+                         incoming().keys().hasAll([
+                           'userId', 'gameType', 'stakeAmount', 'payoutAmount',
+                           'score', 'multiplier', 'outcome', 'summary',
+                           'sharedRewarded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'gameType', 'stakeAmount', 'payoutAmount',
+                           'score', 'multiplier', 'outcome', 'summary',
+                           'sharedRewarded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGameSession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidGameSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().sharedRewarded == false &&
+                         incoming().sharedRewarded == true &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sharedRewarded', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}
